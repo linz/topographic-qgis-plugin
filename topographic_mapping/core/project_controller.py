@@ -1,6 +1,7 @@
 import re
 import json
 import os
+import shutil
 from typing import Tuple
 
 from collections.abc import Iterator
@@ -70,7 +71,7 @@ class ProjectController(QObject):
             dest_schema = dest_path / p.name
             if not dest_schema.exists():
                 # copy initial schema file as provided in plugin, as a starting point
-                p.copy(dest_schema)
+                shutil.copy(p, dest_schema)
 
             if update_schemas:
                 # trigger attempt to update
