@@ -38,6 +38,7 @@ class ProjectController(QObject):
     map_sheet_layer_loaded = pyqtSignal()
     map_sheet_layer_unloaded = pyqtSignal()
     label_target_layer_changed = pyqtSignal()
+    schema_downloads_failed = pyqtSignal(object)
 
     MAP_SHEET_LAYER_NAME_SUFFIX = "_map_sheet"
     LABEL_TARGET_NAME_SUFFIX = "_carto_text"
@@ -61,6 +62,7 @@ class ProjectController(QObject):
         self.feature_types: list[str | dict[str, list[str]]] = []
 
         self._pending_schema_downloads = {}
+        self._schema_errors = set()
         self.initialize_schemas(update_schemas)
 
     def initialize_schemas(self, update_schemas: bool):
@@ -79,6 +81,7 @@ class ProjectController(QObject):
                 )
                 fetcher = QgsNetworkContentFetcher()
                 fetcher.setProperty("schema", p.name)
+                fetcher.setProperty("schema_name", p.stem)
                 fetcher.finished.connect(self._schema_fetched)
                 fetcher.fetchContent(QUrl(this_schema_url))
                 self._pending_schema_downloads[p.name] = fetcher
@@ -105,6 +108,8 @@ class ProjectController(QObject):
                     f_out.write(content)
             except json.JSONDecodeError:
                 pass
+        else:
+            self._schema_errors.add(sender.property("schema_name"))
 
         if not self._pending_schema_downloads:
             self._all_schemas_fetched()
@@ -115,6 +120,9 @@ class ProjectController(QObject):
 
         self._project.layersAdded.connect(self._update_project_layers)
         self._project.layersWillBeRemoved.connect(self._project_layers_removed)
+
+        if self._schema_errors:
+            self.schema_downloads_failed.emit(self._schema_errors)
 
     def feature_layer_names(self) -> list[Tuple[str, QgsVectorLayer]]:
         """
