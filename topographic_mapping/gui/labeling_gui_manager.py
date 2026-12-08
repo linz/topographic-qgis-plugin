@@ -19,6 +19,7 @@ from qgis.core import (
     QgsCoordinateReferenceSystem,
     QgsCsException,
     QgsAnnotationPolygonItem,
+    QgsVectorLayer,
 )
 
 from topographic_mapping.core import (
@@ -69,6 +70,7 @@ class LabelingGuiManager(QObject):
         )
 
         self._digitize_label_tool = DigitizeLabelTool(self._canvas, self._cad_dock)
+        self._digitize_label_tool.digitized.connect(self._on_label_digitized)
 
         self._rewrap_label_tool: RewrapLabelTool | None = None
         self._redraw_label_tool: RedrawLabelTool | None = None
@@ -368,3 +370,8 @@ class LabelingGuiManager(QObject):
             == QMessageBox.StandardButton.Yes
         ):
             QgsProject.instance().mainAnnotationLayer().clear()
+
+    def _on_label_digitized(self, fid: int):
+        label_layer = self._project_controller.label_target_layer()
+        self._state_manager.set_target_layer(label_layer)
+        label_layer.selectByIds([fid], QgsVectorLayer.SelectBehavior.SetSelection)
