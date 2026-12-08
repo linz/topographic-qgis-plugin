@@ -42,7 +42,10 @@ from .core import (
     MarkupManager,
     STORED_OBJECT_MANAGER,
 )
-from .core.symbol_layers import RockOutcropMarkerMetadata
+from .core.symbol_layers import (
+    RockOutcropMarkerMetadata,
+    MagneticDeclinationMarkerMetadata,
+)
 
 
 class TopographicMappingPlugin:
@@ -72,7 +75,10 @@ class TopographicMappingPlugin:
         )
 
     def initGui(self) -> None:
-        self._symbol_layer_metadata = [RockOutcropMarkerMetadata()]
+        self._symbol_layer_metadata = [
+            RockOutcropMarkerMetadata(),
+            MagneticDeclinationMarkerMetadata(),
+        ]
         for _metadata in self._symbol_layer_metadata:
             QgsApplication.symbolLayerRegistry().addSymbolLayerType(_metadata)
 

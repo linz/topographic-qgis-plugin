@@ -1,1 +1,2 @@
 from .rock_outcrop import RockOutcropMarkerMetadata
+from .magnetic_declination import MagneticDeclinationMarkerMetadata
