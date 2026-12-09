@@ -1,6 +1,7 @@
 from qgis.PyQt import uic, sip
 
 from qgis.PyQt.QtCore import pyqtSignal
+from qgis.PyQt.QtGui import QFontMetrics
 from qgis.PyQt.QtWidgets import QAction, QWidget, QLabel, QVBoxLayout, QGroupBox
 from qgis.core import Qgis, QgsVectorLayer
 
@@ -26,6 +27,9 @@ class FeatureLabelSettingsWidget(QWidget, Ui_LabelsBaseWidget):
         self._layer: QgsVectorLayer | None = None
         self.stacked_widget.setCurrentWidget(self.page_no_selection)
         self.text_string_line_edit.textChanged.connect(self._text_string_changed)
+
+        fm = QFontMetrics(self.font())
+        self.text_string_line_edit.setFixedHeight(fm.height() * 5)
 
         self.font_size_spin_box.setClearValue(0, "Not set")
         self.line_offset_spin_box.setClearValue(0)
@@ -107,7 +111,7 @@ class FeatureLabelSettingsWidget(QWidget, Ui_LabelsBaseWidget):
 
         feature = self._layer.getFeature(self._fid)
         self._block_updates = True
-        self.text_string_line_edit.setText(feature[LabelManager.TEXT_SOURCE])
+        self.text_string_line_edit.setPlainText(feature[LabelManager.TEXT_SOURCE])
 
         char_placement = LabelManager.character_placement_from_string(
             feature[LabelManager.CHARACTER_PLACEMENT]
@@ -172,7 +176,7 @@ class FeatureLabelSettingsWidget(QWidget, Ui_LabelsBaseWidget):
         field_index = self._layer.fields().lookupField(LabelManager.TEXT_SOURCE)
         if field_index >= 0:
             self._layer.changeAttributeValue(
-                self._fid, field_index, self.text_string_line_edit.text()
+                self._fid, field_index, self.text_string_line_edit.toPlainText()
             )
 
     def _word_spacing_changed(self):
