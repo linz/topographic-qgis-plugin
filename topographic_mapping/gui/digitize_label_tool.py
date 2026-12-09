@@ -1,4 +1,6 @@
 from qgis.PyQt import sip
+from qgis.PyQt.QtCore import pyqtSignal
+
 from qgis.core import (
     QgsGeometry,
     QgsPoint,
@@ -20,6 +22,8 @@ class DigitizeLabelTool(QgsMapToolCapture):
     """
     Map tool that creates a horizontal line of fixed length starting from a left-clicked point.
     """
+
+    digitized = pyqtSignal(int)
 
     def __init__(
         self,
@@ -105,3 +109,4 @@ class DigitizeLabelTool(QgsMapToolCapture):
         line_geom = QgsGeometry(QgsLineString([start_pt, end_pt]))
 
         self._target_layer.changeGeometry(self._target_fid, line_geom)
+        self.digitized.emit(self._target_fid)
