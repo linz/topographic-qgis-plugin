@@ -20,6 +20,7 @@ from qgis.core import (
     QgsTextDocumentMetrics,
     QgsMapToPixel,
     QgsTextFormat,
+    QgsVectorLayerUtils,
 )
 
 from .project_controller import ProjectController
@@ -254,10 +255,19 @@ class LabelManager:
             feature_type, sub_type
         )
 
-        new_feature = QgsFeature(label_target_layer.fields())
-        new_feature[LabelManager.TEXT_SOURCE] = source_feature["name"]
+        attributes = {}
         for p, v in style_defaults.items():
-            new_feature[p] = v
+            field_index = label_target_layer.fields().lookupField(p)
+            if field_index >= 0:
+                attributes[field_index] = v
+
+        attributes[
+            label_target_layer.fields().lookupField(LabelManager.TEXT_SOURCE)
+        ] = source_feature["name"]
+
+        new_feature = QgsVectorLayerUtils.createFeature(
+            label_target_layer, attributes=attributes
+        )
 
         return new_feature
 
