@@ -107,7 +107,7 @@ class ProjectController(QObject):
                 with open(dest_schema, "wt", encoding="utf8") as f_out:
                     f_out.write(content)
             except json.JSONDecodeError:
-                pass
+                self._schema_errors.add(sender.property("schema_name"))
         else:
             self._schema_errors.add(sender.property("schema_name"))
 
