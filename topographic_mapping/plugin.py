@@ -1,7 +1,8 @@
 from pathlib import Path
+from typing import Set
 
 from qgis.PyQt.QtCore import Qt, QCoreApplication, QObject, QDir, QVariant
-from qgis.PyQt.QtWidgets import QMenu, QAction, QMessageBox, QInputDialog, QLineEdit
+from qgis.PyQt.QtWidgets import QMenu, QAction, QMessageBox, QInputDialog, QPushButton
 
 from qgis.core import (
     Qgis,
@@ -15,6 +16,7 @@ from qgis.core import (
     QgsExpression,
     QgsFeature,
     QgsVectorLayer,
+    QgsMessageOutput,
 )
 from qgis.gui import QgisInterface
 
@@ -78,6 +80,9 @@ class TopographicMappingPlugin:
 
         self._project_controller = ProjectController(
             QgsProject.instance(), self._gui_owner, update_schemas=True
+        )
+        self._project_controller.schema_downloads_failed.connect(
+            self._schema_downloads_failed
         )
         self._state_manager = StateManager(self.iface, QgsProject.instance())
         self._label_manager = LabelManager(
@@ -634,3 +639,35 @@ class TopographicMappingPlugin:
     def _deform(self):
         rubber_map_tool = RubberSheetingMapTool(self.iface.mapCanvas(), radius=50)
         self.iface.mapCanvas().setMapTool(rubber_map_tool)
+
+    def show_warning(
+        self, short_message, title, long_message, level=Qgis.MessageLevel.Warning
+    ):
+        """
+        Shows a warning via the QGIS message bar
+        """
+
+        def show_details(_):
+            dialog = QgsMessageOutput.createMessageOutput()
+            dialog.setTitle(title)
+            dialog.setMessage(long_message, QgsMessageOutput.MessageType.MessageHtml)
+            dialog.showMessage()
+
+        message_widget = self.iface.messageBar().createMessage("", short_message)
+        details_button = QPushButton(self.tr("Details"))
+        details_button.clicked.connect(show_details)
+        message_widget.layout().addWidget(details_button)
+        return self.iface.messageBar().pushWidget(message_widget, level, 0)
+
+    def _schema_downloads_failed(self, schemas: Set[str]):
+        message = self.tr("The following schemas could not be downloaded:")
+        message += "<p><ul>"
+        for schema in sorted(schemas):
+            message += f"<li>{schema}</li>"
+        message += "</ul>"
+        self.show_warning(
+            self.tr("Errors encountered when downloading schemas"),
+            self.tr("Schema Download Failed"),
+            message,
+            level=Qgis.MessageLevel.Warning,
+        )
